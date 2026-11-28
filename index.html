@@ -110,11 +110,11 @@ ol{margin:0;padding-left:22px}ol li{margin-bottom:4px}
 .dock[hidden],.tabs[hidden]{display:none!important}.rdots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 12px}
 .rg{background:#181B20;border-radius:10px;padding:6px 4px;text-align:center}
 .rg span{display:block;font:600 11px Inter,sans-serif;color:#8A9099;margin-bottom:4px}
-.rg.now span{color:#EDEEF0}
+
 .rg div{display:flex;justify-content:center;gap:7px}
 .rg i{width:13px;height:13px;border-radius:50%;border:2px solid #4A4F57;box-sizing:border-box}
 .rg i.d{background:#FF5500;border-color:#FF5500}
-.rg i.c{border-color:#FF5500;box-shadow:0 0 0 3px rgba(255,85,0,.25)}
+.rg i.c{border-color:#FF5500;background:linear-gradient(90deg,#FF5500 50%,transparent 50%)}
 #pleft{margin-left:auto;font:800 26px 'Barlow Condensed',sans-serif;color:#EDEEF0;font-variant-numeric:tabular-nums}
 #pleft small{font:600 12px Inter,sans-serif;color:#8A9099;margin-left:4px}
 .ptop .x{margin-left:12px}
@@ -309,7 +309,7 @@ stop.addEventListener('click',()=>{clearInterval(tid);tid=null;clock.textContent
 /* ===== hands-free workout player ===== */
 const WARM=[['Warm-up','Your choice of moves. Loosen up shoulders, hips and legs.',300]];
 const COOL=[['Cool-down','Your choice of stretches. Focus on whatever feels tight.',300]];
-let VOICE=true;try{VOICE=localStorage.getItem('dms-voice')!=='off'}catch(e){}
+let VOICE=true;try{VOICE=localStorage.getItem('dms-voice2')==='on'}catch(e){}
 function buildW(d,WORK){const S=[];let cb=-1,cr=0;const P=o=>S.push(Object.assign(o,{blk:cb,rd:cr}));
  WARM.forEach(([n,t,s],i)=>P({k:'warm',name:n,cue:t,dur:s,sub:'5 minutes · your choice'}));
  DAYS[d].forEach(([g,,list],gi)=>{cb=gi;const T={uni:20,r1:90,r:45,fw:WORK};const fin=g==='Finisher',R=3,rest=fin?30:(gi===0?T.r1:T.r);
@@ -347,11 +347,15 @@ const TIM=`<details class="tim" open><summary>How your 45 minutes are timed</sum
 <h4>How to progress</h4>
 <p>Keep these times the same week to week. When a 45-second set feels easy (you could do 3+ more reps), go up one dumbbell size. If you can't finish a set with good form, go lighter, or tap pause and take a few extra seconds.</p>
 </details>`;
-function startPanel(d){const live=PL.day===d&&PL.i>0&&!PL.done;return`<section class="start"><button class="go2" data-start="${d}">${live?'▶ Resume':'▶ Start'} ${d==='F'?'Full Body':'Day '+d} workout<small>Hands-free · ${(t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0'))(sum(build(d)))} total, warm-up to cool-down · 45 s sets</small></button><div class="opts"><button data-voice aria-pressed="${VOICE}">Voice ${VOICE?'on':'off'}</button>${live?`<button data-fresh="${d}">Start over</button>`:''}</div></section>`+TIM}
+function startPanel(d){const live=PL.day===d&&PL.i>0&&!PL.done;return`<section class="start"><button class="go2" data-start="${d}">${live?'▶ Resume':'▶ Start'} ${d==='F'?'Full Body':'Day '+d} workout<small>Hands-free · ${(t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0'))(sum(build(d)))} total, warm-up to cool-down · 45 s sets</small></button><div class="opts"><button data-voice aria-pressed="${VOICE}">Voice ${VOICE?'on':'off'}</button><span style="flex-basis:100%;font-size:13px;margin-top:4px">Go sound (tap to hear):</span>${[['double','Double beep'],['bell','Bell'],['whoop','Whoop'],['whistle','Whistle'],['long','Long beep']].map(([k,l])=>`<button data-go="${k}" aria-pressed="${GO===k}">${l}</button>`).join('')}<span style="flex-basis:100%;font-size:13px">Beeps: Go = the sound you picked · 1 long low = rest · 3 quick = switch sides · ticks = last 5 s. Voice pauses music on iPhone; beeps don't.</span>${live?`<button data-fresh="${d}">Start over</button>`:''}</div></section>`+TIM}
 const PL={day:null,S:[],i:0,left:0,run:false,last:0,t:null,sec:-1,done:false,wl:null,ac:null};
 const $=id=>document.getElementById(id),pl=$('player');
 const COL={work:'#FF5500',rest:'#EDEEF0',ready:'#9AA1AB',switch:'#9AA1AB',warm:'#9AA1AB',cool:'#9AA1AB'},LAB={work:'WORK',rest:'REST',ready:'GET READY',switch:'SWITCH SIDES',warm:'WARM-UP',cool:'COOL-DOWN'};
-function tone(f,len){try{if(!PL.ac)return;const o=PL.ac.createOscillator(),g=PL.ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.value=.9;o.connect(g);g.connect(PL.ac.destination);o.start();o.stop(PL.ac.currentTime+len)}catch(e){}}
+function tone(f,len,dl){try{if(!PL.ac)return;const t=PL.ac.currentTime+(dl||0),o=PL.ac.createOscillator(),g=PL.ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.value=.9;o.connect(g);g.connect(PL.ac.destination);o.start(t);o.stop(t+len)}catch(e){}}
+let GO='double';try{GO=localStorage.getItem('dms-go')||'double'}catch(e){}
+function env(f,len,dl,type,peak,sweepTo){try{if(!PL.ac)return;const t=PL.ac.currentTime+(dl||0),o=PL.ac.createOscillator(),g=PL.ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(sweepTo)o.frequency.exponentialRampToValueAtTime(sweepTo,t+len);g.gain.setValueAtTime(peak||.9,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g);g.connect(PL.ac.destination);o.start(t);o.stop(t+len+.02)}catch(e){}}
+function goSound(){if(GO==='bell'){env(880,1.3,0,'sine',.9);env(1760,.8,0,'sine',.35);env(2640,.4,0,'sine',.15)}else if(GO==='whoop'){env(450,.4,0,'triangle',.9,1300)}else if(GO==='long'){tone(1000,.6)}else if(GO==='whistle'){env(2100,.12,0,'sine',.7);env(2100,.35,.16,'sine',.7,2300)}else{tone(990,.14);tone(990,.14,.2)}}
+function cue(k){if(k==='work'){goSound()}else if(k==='rest'){tone(520,.6)}else if(k==='switch'){tone(740,.12);tone(740,.12,.18);tone(740,.12,.36)}else{tone(740,.25)}}
 function say(t){if(!VOICE)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.02;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
 async function wake(){try{if('wakeLock' in navigator&&!PL.wl){PL.wl=await navigator.wakeLock.request('screen');PL.wl.addEventListener('release',()=>PL.wl=null)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&PL.run)wake()});
@@ -375,14 +379,14 @@ function paint(){const s=PL.S[PL.i];$('pleft').innerHTML=fmt(s.after*1000+PL.lef
  $('ppt').textContent=PL.run?'Pause':(PL.i===0&&PL.left===s.dur*1000?'Start':'Play');$('ppi').innerHTML=PL.run?'<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>':'<path d="M7 5v14l12-7z"/>'}
 function go(n,auto){if(n<0)n=0;if(n>=PL.S.length){finish();return}
  const s0=PL.S[PL.i];if(auto&&s0&&s0.k==='rest'&&s0.mark){s0.mark.forEach(k=>{const a=store[k]||[];if(!a.includes(s0.round))store[k]=[...a,s0.round]});save()}
- PL.i=n;PL.left=PL.S[n].dur*1000;PL.sec=-1;if(PL.run){tone(PL.S[n].k==='work'?990:740,.22);announce()}show()}
+ PL.i=n;PL.left=PL.S[n].dur*1000;PL.sec=-1;if(PL.run){cue(PL.S[n].k);announce()}show()}
 function tick(){if(!PL.run)return;const now=performance.now();PL.left-=now-PL.last;PL.last=now;
  while(PL.left<=0&&PL.run){const over=-PL.left;go(PL.i+1,true);if(PL.done)return;PL.left-=over}
- const sec=Math.ceil(PL.left/1000),s=PL.S[PL.i];if(sec!==PL.sec){PL.sec=sec;if(sec<=3&&sec>=1)tone(660,.12);if(sec===60&&s.dur>=120)say('One minute left');if(sec===10&&s.dur>=30&&(s.k==='rest'||s.k==='work'))say(s.k==='rest'?'10 seconds':'10 seconds left')}paint()}
+ const sec=Math.ceil(PL.left/1000),s=PL.S[PL.i];if(sec!==PL.sec){PL.sec=sec;if(sec<=5&&sec>=1)tone(660,.1);if(sec===60&&s.dur>=120)say('One minute left');if(sec===10&&s.dur>=30&&(s.k==='rest'||s.k==='work'))say(s.k==='rest'?'10 seconds':'10 seconds left')}paint()}
 function play(){if(PL.done)return;try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}try{PL.ac=PL.ac||new (window.AudioContext||window.webkitAudioContext)();PL.ac.resume()}catch(e){}
  const fresh=PL.left===PL.S[PL.i].dur*1000;PL.run=true;PL.last=performance.now();if(fresh)announce();else say('Go.');wake();clearInterval(PL.t);PL.t=setInterval(tick,200);paint()}
 function pause(){PL.run=false;clearInterval(PL.t);try{speechSynthesis.cancel()}catch(e){}if(VOICE)say('Paused.');try{PL.wl&&PL.wl.release()}catch(e){}paint()}
-function finish(){PL.run=false;PL.done=true;clearInterval(PL.t);tone(990,.4);say('Workout complete. Great job.');$('pchip').textContent='DONE';$('pchip').style.background='#EDEEF0';$('pname').textContent='Workout complete';$('psub').textContent=`${PL.day==='F'?'Full Body':'Day '+PL.day} finished`;$('pmedia').innerHTML='<p class="txt">Nice work. Drink some water.</p>';$('pclock').textContent='0:00';$('pcue').textContent='';$('pnext').textContent='';dots(true);$('pleft').innerHTML='0:00<small>left</small>';$('ppt').textContent='Done'}
+function finish(){PL.run=false;PL.done=true;clearInterval(PL.t);tone(660,.2);tone(880,.2,.22);tone(1100,.4,.44);say('Workout complete. Great job.');$('pchip').textContent='DONE';$('pchip').style.background='#EDEEF0';$('pname').textContent='Workout complete';$('psub').textContent=`${PL.day==='F'?'Full Body':'Day '+PL.day} finished`;$('pmedia').innerHTML='<p class="txt">Nice work. Drink some water.</p>';$('pclock').textContent='0:00';$('pcue').textContent='';$('pnext').textContent='';dots(true);$('pleft').innerHTML='0:00<small>left</small>';$('ppt').textContent='Done'}
 function openPlayer(d,fresh){if(fresh||PL.day!==d||PL.done){Object.assign(PL,{day:d,S:build(d),i:0,done:false,run:false});PL.left=PL.S[0].dur*1000}
  pl.hidden=false;document.body.style.overflow='hidden';show()}
 $('bpp').addEventListener('click',()=>PL.run?pause():play());
@@ -393,7 +397,8 @@ $('pclose').addEventListener('click',()=>{if(PL.run)pause();pl.hidden=true;docum
 dayEl.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
  if(b.dataset.start){openPlayer(b.dataset.start,false)}
  else if(b.dataset.fresh){openPlayer(b.dataset.fresh,true)}
- else if(b.hasAttribute('data-voice')){VOICE=!VOICE;try{localStorage.setItem('dms-voice',VOICE?'on':'off')}catch(e){}render(cur)}});
+ else if(b.dataset.go){GO=b.dataset.go;try{localStorage.setItem('dms-go',GO)}catch(e){}try{PL.ac=PL.ac||new (window.AudioContext||window.webkitAudioContext)();PL.ac.resume()}catch(e){}goSound();render(cur)}
+ else if(b.hasAttribute('data-voice')){VOICE=!VOICE;try{localStorage.setItem('dms-voice2',VOICE?'on':'off')}catch(e){}render(cur)}});
 
 render(DAYS[saved]?saved:'A');
 }
