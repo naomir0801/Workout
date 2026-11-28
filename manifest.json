@@ -1,11 +1,11 @@
 {
- "name": "The Daily Muscle Sculpt",
+ "name": "Full Body Weekly/Daily Workout",
  "short_name": "Workout",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#0E1B2C",
- "theme_color": "#0E1B2C",
+ "background_color": "#15171B",
+ "theme_color": "#15171B",
  "icons": [
   {
    "src": "icon-180.png",
